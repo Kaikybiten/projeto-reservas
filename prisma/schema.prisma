@@ -1,0 +1,97 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Amenity {
+  id   String @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+
+  roomAmenities RoomAmenity[]
+
+  @@map("amenities")
+}
+
+model Company {
+  id             String  @id @default(auto()) @map("_id") @db.ObjectId
+  name           String
+  minutesBalance Int     @map("minutes_balance")
+  active         Boolean @default(true)
+  email          String?
+  phone          String?
+  cnpj           String?
+  floor          Int?
+  unitNumber     String? @map("unit_number")
+
+  users        User[]
+  reservations Reservation[]
+
+  @@map("companies")
+}
+
+model Reservation {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  companyId       String    @db.ObjectId @map("company_id")
+  roomId          String    @db.ObjectId @map("room_id")
+  reservationDate DateTime  @map("reservation_date")
+  startTime       String    @map("start_time")
+  endTime         String    @map("end_time")
+  status          String    @default("pending")
+  notes           String?
+  createdAt       DateTime  @default(now()) @map("created_at")
+  modified        DateTime?
+  responsibleName String?   @map("responsible_name")
+  contactPhone    String?   @map("contact_phone")
+  peopleCount     Int?      @map("people_count")
+  coffeeBreak     Boolean?  @default(false) @map("coffee_break")
+
+  company Company @relation(fields: [companyId], references: [id])
+  room    Room    @relation(fields: [roomId], references: [id])
+
+  @@map("reservations")
+}
+
+model RoomAmenity {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  roomId    String @db.ObjectId @map("room_id")
+  amenityId String @db.ObjectId @map("amenity_id")
+
+  room    Room    @relation(fields: [roomId], references: [id])
+  amenity Amenity @relation(fields: [amenityId], references: [id])
+
+  @@unique([roomId, amenityId])
+  @@map("room_amenities")
+}
+
+model Room {
+  id    String  @id @default(auto()) @map("_id") @db.ObjectId
+  name  String
+  seats Int
+  url   String?
+
+  reservations Reservation[]
+  amenities    RoomAmenity[]
+
+  @@map("rooms")
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  companyId String   @db.ObjectId @map("company_id")
+  name      String
+  email     String
+  status    String
+  createdAt DateTime @default(now()) @map("created_at")
+  entraOid  String?  @unique @map("entra_oid")
+  role      String   @default("user")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, email])
+  @@map("users")
+}

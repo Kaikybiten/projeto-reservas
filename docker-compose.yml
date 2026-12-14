@@ -1,0 +1,92 @@
+x-database-url: &database-url mongodb://mongodb:27017/reservas?replicaSet=rs0
+
+x-logging: &default-logging
+    driver: "json-file"
+    options:
+        max-size: "10m"
+        max-file: "3"
+
+services:
+    mongodb:
+        image: mongo:8
+        container_name: reservas-db
+        restart: unless-stopped
+        logging: *default-logging
+        ports:
+            - "27017:27017"
+        volumes:
+            - mongodb_data:/data/db
+        command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "mongosh",
+                    "--quiet",
+                    "--eval",
+                    "db.adminCommand('ping').ok",
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    mongo-init:
+        image: mongo:8
+        logging: *default-logging
+        depends_on:
+            mongodb:
+                condition: service_healthy
+        restart: "no"
+        entrypoint: ["/bin/bash", "-c"]
+        command:
+            - |
+                mongosh mongodb:27017/admin --quiet --eval '
+                    try {
+                        const config = rs.conf();
+
+                        if (config.members[0].host !== "mongodb:27017") {
+                            config.members[0].host = "mongodb:27017";
+                            rs.reconfig(config, { force: true });
+                        }
+                    } catch (e) {
+                        rs.initiate({
+                            _id: "rs0",
+                            members: [{ _id: 0, host: "mongodb:27017" }]
+                        });
+                    }
+                '
+
+                until mongosh mongodb:27017/admin --quiet --eval "quit(db.hello().isWritablePrimary ? 0 : 1)"; do
+                    echo 'Aguardando MongoDB se tornar PRIMARY...'
+                    sleep 2
+                done
+
+                echo 'MongoDB pronto!'
+
+    seed:
+        build: .
+        container_name: reservas-seed
+        logging: *default-logging
+        restart: "no"
+        environment:
+            DATABASE_URL: *database-url
+        depends_on:
+            mongo-init:
+                condition: service_completed_successfully
+        command: ["npx", "prisma", "db", "seed"]
+
+    app:
+        build: .
+        container_name: reservas-app
+        logging: *default-logging
+        restart: unless-stopped
+        ports:
+            - "3000:3000"
+        environment:
+            DATABASE_URL: *database-url
+        depends_on:
+            seed:
+                condition: service_completed_successfully
+
+volumes:
+    mongodb_data:
