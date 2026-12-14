@@ -21,13 +21,13 @@ Aplicação web para consulta de salas e gerenciamento de reservas.
 1. Clone o repositório:
 
     ```bash
-    git clone https://github.com/Kaikybiten/NOME-DO-REPOSITORIO.git
+    git clone https://github.com/Kaikybiten/projeto-reservas.git
     ```
 
 2. Entre na pasta do projeto:
 
     ```bash
-    cd NOME-DO-REPOSITORIO
+    cd projeto-reservas
     ```
 
 3. Inicie a aplicação:
