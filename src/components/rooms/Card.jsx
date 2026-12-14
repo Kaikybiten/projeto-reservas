@@ -118,12 +118,11 @@ export default function Card({
                 }
             `}
         >
-            <Image
+            <img
+                key={room.url}
                 className="w-62.5 h-62.5 object-cover"
-                src={getImage(room)}
+                src={room.url}
                 alt={room.name}
-                width={250}
-                height={250}
             />
 
             <div className="grid grid-cols-2 gap-3 p-4">

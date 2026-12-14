@@ -160,6 +160,13 @@ async function main() {
                     url: room.url,
                 },
             });
+        } else {
+            existingRoom = await prisma.room.update({
+                where: { id: existingRoom.id },
+                data: {
+                    url: room.url,
+                },
+            });
         }
 
         roomIds.set(room.oldId, existingRoom.id);
